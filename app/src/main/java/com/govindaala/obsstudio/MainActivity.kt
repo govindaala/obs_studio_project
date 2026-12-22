@@ -3,6 +3,7 @@ package com.govindaala.obsstudio
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.media.projection.MediaProjectionManager
 import android.os.Build
 import android.os.Bundle
@@ -10,6 +11,7 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.core.content.ContextCompat
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
@@ -25,6 +27,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.camera.core.CameraSelector
+import androidx.camera.core.Preview
+import androidx.camera.lifecycle.ProcessCameraProvider
+import androidx.camera.view.PreviewView
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) { super.onCreate(savedInstanceState); setContent { OBSApp() } }
@@ -73,6 +80,8 @@ private fun OBSApp() {
                         SectionTitle("Sources")
                         Text("Native source controls are being built in stages.")
                         listOf("Screen capture", "Camera", "Image / Video", "Text", "Color").forEach { name -> ListItem(headlineContent = { Text(name) }, leadingContent = { Icon(Icons.Default.AddBox, null) }) }
+                        Spacer(Modifier.height(12.dp))
+                        CameraSourcePreview()
                     }
                     3 -> {
                         SectionTitle("Browser")
@@ -132,3 +141,36 @@ private fun StudioScreen(recording: Boolean, onRecord: () -> Unit, scenes: Int) 
 }
 
 @Composable private fun SectionTitle(value: String) { Text(value, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 12.dp)) }
+
+@Composable
+private fun CameraSourcePreview() {
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var granted by remember {
+        mutableStateOf(ContextCompat.checkSelfPermission(context, android.Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED)
+    }
+    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted = it }
+    SectionTitle("Camera preview")
+    if (!granted) {
+        Text("Camera permission is required to show a live camera preview.")
+        Button(onClick = { permissionLauncher.launch(android.Manifest.permission.CAMERA) }) { Text("Allow camera") }
+    } else {
+        AndroidView(
+            factory = { ctx ->
+                PreviewView(ctx).also { previewView ->
+                    previewView.scaleType = PreviewView.ScaleType.FILL_CENTER
+                    val cameraProviderFuture = ProcessCameraProvider.getInstance(ctx)
+                    cameraProviderFuture.addListener({
+                        try {
+                            val cameraProvider = cameraProviderFuture.get()
+                            val preview = Preview.Builder().build().also { it.setSurfaceProvider(previewView.surfaceProvider) }
+                            cameraProvider.unbindAll()
+                            cameraProvider.bindToLifecycle(lifecycleOwner, CameraSelector.DEFAULT_BACK_CAMERA, preview)
+                        } catch (_: Exception) { }
+                    }, ContextCompat.getMainExecutor(ctx))
+                }
+            },
+            modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f)
+        )
+    }
+}
