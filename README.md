@@ -27,6 +27,10 @@ Use the destination buttons to open the official Facebook Live Producer or YouTu
 
 **Important:** this is a local browser-sharing workflow, not direct RTMP output. The website does not currently authenticate Facebook/YouTube accounts through OAuth, create broadcasts through their APIs, or automatically start a stream. No stream keys or passwords are collected or stored by this site. Browser/platform support varies. If a platform does not offer tab/screen sharing in its live workflow, direct streaming will need a separate supported integration.
 
+## Install on Android
+
+This project is an installable Progressive Web App (PWA), not a Play Store APK. Open the deployed GitHub Pages URL in Chrome on Android, open the ⋮ menu, and choose **Install app** or **Add to Home screen**. Launch it from the new home-screen icon. The app shell can load offline after its first successful visit; camera/screen capture and all live-network features still require connectivity and browser permissions.
+
 ## Run it
 
 Open the deployed GitHub Pages URL over HTTPS. Camera and screen capture require a supported browser and user permission. You can also open `index.html` locally, but browser capture may be blocked outside HTTPS/localhost.
