@@ -45,7 +45,8 @@ private fun OBSApp() {
     val context = LocalContext.current
     var selected by remember { mutableIntStateOf(0) }
     var recording by remember { mutableStateOf(false) }
-    var url by remember { mutableStateOf("https://www.google.com") }
+    var url by remember { mutableStateOf("https://example.com") }
+    var browserUrl by remember { mutableStateOf("https://example.com") }
     var sceneNames by remember { mutableStateOf(listOf("Scene 1")) }
     var master by remember { mutableFloatStateOf(1f) }
     val captureLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -85,8 +86,35 @@ private fun OBSApp() {
                     }
                     3 -> {
                         SectionTitle("Browser")
-                        OutlinedTextField(url, { url = it }, label = { Text("Website URL") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                        AndroidView(factory = { ctx -> WebView(ctx).apply { webViewClient = WebViewClient(); settings.javaScriptEnabled = true; loadUrl(url) } }, update = { view -> if (view.url != url) view.loadUrl(url) }, modifier = Modifier.fillMaxSize())
+                        OutlinedTextField(
+                            value = url,
+                            onValueChange = { url = it },
+                            label = { Text("Website URL") },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true
+                        )
+                        Button(
+                            onClick = {
+                                browserUrl = if (url.startsWith("http://") || url.startsWith("https://")) url else "https://$url"
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("Go") }
+                        AndroidView(
+                            factory = { ctx ->
+                                WebView(ctx).apply {
+                                    webViewClient = WebViewClient()
+                                    settings.javaScriptEnabled = true
+                                    loadUrl(browserUrl)
+                                }
+                            },
+                            update = { view ->
+                                if (view.tag != browserUrl) {
+                                    view.tag = browserUrl
+                                    view.loadUrl(browserUrl)
+                                }
+                            },
+                            modifier = Modifier.fillMaxSize()
+                        )
                     }
                     4 -> {
                         SectionTitle("Audio Mixer")
